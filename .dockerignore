@@ -1,7 +1,6 @@
 .git
 .idea
 .vscode
-target
 images
 k8s_manifests
 *.md
