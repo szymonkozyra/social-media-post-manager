@@ -1,52 +1,84 @@
 package com.example.productcataloglab.posts;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "posts")
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Post {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Tytuł posta jest wymagany")
-    @Size(min = 5, max = 100, message = "Tytuł musi mieć od 5 do 100 znaków")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String title;
 
-    @NotBlank(message = "Treść posta nie może być pusta")
-    @Size(max = 1000, message = "Treść może mieć maksymalnie 1000 znaków")
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @NotBlank(message = "Autor jest wymagany")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String author;
 
-    @NotNull(message = "Temat posta jest wymagany")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private PostTopic topic;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Builder
+    public Post(String title, String content, String author, PostTopic topic) {
+        this.title = title;
+        this.content = content;
+        this.author = author;
+        this.topic = topic;
+    }
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Post other)) {
+            return false;
+        }
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

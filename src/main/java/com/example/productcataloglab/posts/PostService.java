@@ -1,63 +1,119 @@
 package com.example.productcataloglab.posts;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
+@Transactional(readOnly = true)
 public class PostService {
+
     private final PostRepository postRepository;
 
-    public Post createPost(PostRequest request) {
-        if (postRepository.existsByTitle(request.getTitle())) {
-            throw new RuntimeException("Post o takim tytule już istnieje.");
+    @Transactional
+    public PostResponse createPost(PostRequest request) {
+        String author = request.author().trim();
+        String title = request.title().trim();
+        String content = request.content().trim();
+
+        if (title.length() < 5) {
+            throw new IllegalArgumentException("Title must be at least 5 characters after trimming.");
         }
+        if (postRepository.existsByTitleIgnoreCase(title)) {
+            throw new PostAlreadyExistsException("A post with this title already exists.");
+        }
+
         Post post = Post.builder()
-                .author(request.getAuthor())
-                .topic(request.getTopic())
-                .title(request.getTitle())
-                .content(request.getContent())
+                .author(author)
+                .topic(request.topic())
+                .title(title)
+                .content(content)
                 .build();
-        return postRepository.save(post);
-    }
 
-    public Post updatePost(Long id, PostUpdateRequest request) {
-        Post post = postRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Post o ID " + id + " nie istnieje"));
-
-        post.setTitle(request.getTitle());
-        post.setContent(request.getContent());
-
-        log.info("Zaktualizowano post o ID: {}.", id);
-        return postRepository.save(post);
-    }
-
-    public List<Post> getAllPosts() {
-        return postRepository.findAll();
-    }
-
-    public Post getPostById(Long id) {
-        return postRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Post o ID " + id + " nie istnieje"));
-    }
-
-    public void deletePost(Long id) {
-        if (!postRepository.existsById(id)) {
-            throw new RuntimeException("Nie można usunąć - post o ID " + id + " nie istnieje");
+        try {
+            Post saved = postRepository.saveAndFlush(post);
+            log.info("Created post ID={} by: {}", saved.getId(), sanitizeForLog(author));
+            return PostMapper.toResponse(saved);
+        } catch (DataIntegrityViolationException ex) {
+            throw new PostAlreadyExistsException("A post with this title already exists.");
         }
-        postRepository.deleteById(id);
     }
 
-    public List<Post> getPostsByTopic(PostTopic topic) {
-        return postRepository.findByTopic(topic);
+    @Transactional
+    public PostResponse updatePost(Long id, PostUpdateRequest request) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new PostNotFoundException(id));
+
+        String title = request.title().trim();
+        String content = request.content().trim();
+
+        if (title.length() < 5) {
+            throw new IllegalArgumentException("Title must be at least 5 characters after trimming.");
+        }
+        if (postRepository.existsByTitleIgnoreCaseAndIdNot(title, id)) {
+            throw new PostAlreadyExistsException("A post with this title already exists.");
+        }
+
+        post.setTopic(request.topic());
+        post.setTitle(title);
+        post.setContent(content);
+
+        try {
+            Post updated = postRepository.saveAndFlush(post);
+            log.info("Updated post ID={}", id);
+            return PostMapper.toResponse(updated);
+        } catch (DataIntegrityViolationException ex) {
+            throw new PostAlreadyExistsException("A post with this title already exists.");
+        }
     }
 
-    public List<Post> searchByTitle(String title) {
-        return postRepository.findByTitleContainingIgnoreCase(title);
+    public List<PostResponse> getAllPosts() {
+        return postRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(PostMapper::toResponse)
+                .toList();
+    }
+
+    public PostResponse getPostById(Long id) {
+        return postRepository.findById(id)
+                .map(PostMapper::toResponse)
+                .orElseThrow(() -> new PostNotFoundException(id));
+    }
+
+    @Transactional
+    public void deletePost(Long id) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new PostNotFoundException(id));
+        postRepository.delete(post);
+        log.info("Deleted post ID={}", id);
+    }
+
+    public List<PostResponse> getPostsByTopic(PostTopic topic) {
+        return postRepository.findByTopic(topic)
+                .stream()
+                .map(PostMapper::toResponse)
+                .toList();
+    }
+
+    public List<PostResponse> searchByTitle(String title) {
+        String trimmed = title.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Search phrase must not be empty.");
+        }
+        return postRepository.findByTitleContainingIgnoreCase(trimmed)
+                .stream()
+                .map(PostMapper::toResponse)
+                .toList();
+    }
+
+    private String sanitizeForLog(String value) {
+        return value.replaceAll("[\\r\\n\\t]", "_");
     }
 }
