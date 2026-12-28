@@ -137,14 +137,3 @@ docker build -t szymonkozyra/post-frontend:latest ./frontend
 docker push szymonkozyra/post-frontend:latest
 kubectl rollout restart deployment/frontend-deployment -n social-media-prod
 ```
-
-## Known Limitations and Planned Improvements
-
-- Replace mutable `:latest` tags with immutable version or Git SHA tags (and avoid `imagePullPolicy: Always` for pinned releases).
-- Add `spring-boot-starter-actuator` and switch backend probes from `GET /api/v1/posts` to `/actuator/health/liveness` and `/actuator/health/readiness`.
-- Enable `readOnlyRootFilesystem: true` on backend and frontend containers with dedicated `emptyDir` mounts (`/tmp`, `/var/cache/nginx`, `/var/run`).
-- Apply explicit `securityContext` hardening to `db-statefulset` and add egress + backend/frontend `NetworkPolicy` rules.
-- Configure TLS/HTTPS on `social-media-ingress` (e.g., via `cert-manager`).
-- Scale stateless deployments (`replicas >= 2`) with a `PodDisruptionBudget` for real high availability.
-- Add CI automation (GitHub Actions) for `mvn verify`, Docker Scout scanning, and manifest validation (`kubeconform`).
-- Rename legacy `productcataloglab` Java package and database identifiers in a future breaking migration.
