@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+images
+k8s_manifests
+*.md
+komendy.txt
+compose.yaml
+.env
+.env.*
+frontend

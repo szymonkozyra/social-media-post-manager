@@ -6,8 +6,8 @@ import java.util.List;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
-    List<Post> findByAuthor(String author);
     List<Post> findByTopic(PostTopic topic);
     List<Post> findByTitleContainingIgnoreCase(String title);
-    boolean existsByTitle(String title);
+    boolean existsByTitleIgnoreCase(String title);
+    boolean existsByTitleIgnoreCaseAndIdNot(String title, Long id);
 }

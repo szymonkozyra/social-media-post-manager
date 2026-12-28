@@ -1,24 +1,25 @@
 package com.example.productcataloglab.posts;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import jakarta.validation.constraints.*;
-import lombok.Data;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
-@Data
-@JsonPropertyOrder({ "author", "topic", "title", "content" })
-public class PostRequest {
+@JsonPropertyOrder({"author", "topic", "title", "content"})
+public record PostRequest(
+        @NotBlank(message = "Author is required")
+        @Size(max = 255, message = "Author must be at most 255 characters")
+        String author,
 
-    @NotBlank(message = "Autor jest wymagany")
-    private String author;
+        @NotNull(message = "Topic is required")
+        PostTopic topic,
 
-    @NotNull(message = "Temat posta jest wymagany")
-    private PostTopic topic;
+        @NotBlank(message = "Title is required")
+        @Size(min = 5, max = 100, message = "Title must be between 5 and 100 characters")
+        String title,
 
-    @NotBlank(message = "Tytuł posta jest wymagany")
-    @Size(min = 5, max = 100, message = "Tytuł musi mieć od 5 do 100 znaków")
-    private String title;
-
-    @NotBlank(message = "Treść posta nie może być pusta")
-    @Size(max = 1000, message = "Treść może mieć maksymalnie 1000 znaków")
-    private String content;
+        @NotBlank(message = "Content must not be empty")
+        @Size(max = 1000, message = "Content must be at most 1000 characters")
+        String content
+) {
 }

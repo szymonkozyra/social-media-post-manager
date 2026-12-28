@@ -1,16 +1,19 @@
 package com.example.productcataloglab.posts;
 
-import jakarta.validation.constraints.*;
-import lombok.Data;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
-@Data
-public class PostUpdateRequest {
+public record PostUpdateRequest(
+        @NotNull(message = "Topic is required")
+        PostTopic topic,
 
-    @NotBlank(message = "Tytuł posta jest wymagany")
-    @Size(min = 5, max = 100, message = "Tytuł musi mieć od 5 do 100 znaków")
-    private String title;
+        @NotBlank(message = "Title is required")
+        @Size(min = 5, max = 100, message = "Title must be between 5 and 100 characters")
+        String title,
 
-    @NotBlank(message = "Treść posta nie może być pusta")
-    @Size(max = 1000, message = "Treść może mieć maksymalnie 1000 znaków")
-    private String content;
+        @NotBlank(message = "Content must not be empty")
+        @Size(max = 1000, message = "Content must be at most 1000 characters")
+        String content
+) {
 }
